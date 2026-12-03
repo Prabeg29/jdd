@@ -1,3 +1,8 @@
+locals {
+  github_owner = split("/", var.github_repo)[0]
+  github_name  = split("/", var.github_repo)[1]
+}
+
 data "aws_iam_policy_document" "deploy_trust" {
   statement {
     actions = ["sts:AssumeRoleWithWebIdentity"]
@@ -14,11 +19,13 @@ data "aws_iam_policy_document" "deploy_trust" {
     }
 
     # The important line: only jobs in this repo that run in the "prod" environment.
-    # Without it, a workflow in any GitHub repo could assume this role.
+    # Without it, a workflow in any GitHub repo could assume this role. GitHub issues the
+    # sub with the owner and repo ids (owner@id/name@id), so a deleted-and-recreated repo
+    # or a renamed account under the same names can't match.
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${var.github_repo}:environment:${var.github_environment}"]
+      values   = ["repo:${local.github_owner}@${var.github_owner_id}/${local.github_name}@${var.github_repo_id}:environment:${var.github_environment}"]
     }
   }
 }
