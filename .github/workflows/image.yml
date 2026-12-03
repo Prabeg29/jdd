@@ -1,0 +1,120 @@
+name: image
+
+# One image for every Lambda; each function picks its handler through Terraform
+# (image_config.command in infra/lambda.tf). PRs build and smoke-test it; pushes to main
+# also push it to ECR, tagged with the commit SHA.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: image-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  ECR_REPOSITORY: jdd # infra/bootstrap var.name
+  # Lambda modules from local.functions in infra/main.tf. Add each handler as it lands
+  # on main: job_ingestion, job_evaluation, slack_digest.
+  HANDLER_MODULES: sync_watchlist
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: make lint
+      - run: make validate-config
+
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+
+      # Same flags as `make build`. The GHA cache lets the push job reuse every layer.
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: runner
+          platforms: linux/amd64
+          load: true
+          tags: jdd:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # Settings are required at import time; dummy values let every module load.
+      # Nothing connects to AWS, the database, Anthropic or Slack.
+      - name: Import every handler inside the image
+        run: |
+          for module in $HANDLER_MODULES; do
+            docker run --rm --entrypoint python \
+              -e AWS__BUCKET=ci -e DATABASE__HOST=ci -e DATABASE__NAME=ci \
+              -e DATABASE__USER=ci -e DATABASE__PASSWORD=ci \
+              -e ANTHROPIC__API_KEY=ci -e SLACK__BOT_TOKEN=ci \
+              jdd:ci -c "import ${module}.main; print('ok ${module}')"
+          done
+
+  push:
+    needs: [lint, build]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    environment: prod # must match the deploy role's trust policy (environment:prod)
+    permissions:
+      contents: read
+      id-token: write # lets the job request the OIDC token
+    outputs:
+      image_digest: ${{ steps.digest.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      # Tags are IMMUTABLE, so a re-run for the same commit reuses the pushed image.
+      - id: existing
+        name: Look for an image already pushed for this commit
+        run: |
+          digest=$(aws ecr describe-images --repository-name "$ECR_REPOSITORY" \
+            --image-ids imageTag="$GITHUB_SHA" --query 'imageDetails[0].imageDigest' \
+            --output text 2>/dev/null || true)
+          echo "digest=${digest#None}" >> "$GITHUB_OUTPUT"
+
+      - if: steps.existing.outputs.digest == ''
+        uses: docker/setup-buildx-action@v3
+
+      # provenance/sbom off keeps a single image manifest: Lambda rejects the
+      # multi-manifest index that buildx produces by default.
+      - id: build
+        if: steps.existing.outputs.digest == ''
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: runner
+          platforms: linux/amd64
+          push: true
+          provenance: false
+          sbom: false
+          tags: ${{ steps.ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ github.sha }}
+          cache-from: type=gha
+
+      - id: digest
+        env:
+          DIGEST: ${{ steps.existing.outputs.digest || steps.build.outputs.digest }}
+          IMAGE: ${{ steps.ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}
+        run: |
+          echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
+          echo "Pushed \`$IMAGE@$DIGEST\` (tag \`$GITHUB_SHA\`)" >> "$GITHUB_STEP_SUMMARY"
