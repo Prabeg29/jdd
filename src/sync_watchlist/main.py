@@ -58,9 +58,12 @@ def send_companies_to_sqs(queue_url: str, screening_criteria: ScreeningRules) ->
 
 def handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
     try:
+        queue_url = settings.aws.ingest_queue_url
+        if queue_url is None:
+            raise RuntimeError("AWS__INGEST_QUEUE_URL is not set")
         response = s3_client.get_object(Bucket=settings.aws.bucket, Key="screening.yaml")
         screening_criteria = parse_yaml(ScreeningRules, response["Body"].read())
-        sent = send_companies_to_sqs(settings.aws.ingest_queue_url, screening_criteria)
+        sent = send_companies_to_sqs(queue_url, screening_criteria)
     except InvalidInput as e:
         logger.error("Failed to load screening criteria", extra={"error": type(e).__name__})
         return {"statusCode": 400, "message": "Invalid screening criteria"}

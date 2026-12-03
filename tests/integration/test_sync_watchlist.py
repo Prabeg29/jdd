@@ -234,3 +234,27 @@ def test_missing_screening_file_raises(
     assert sqs.batches == []
     [record] = caplog.records
     assert record.error == "ClientError"
+
+
+def test_missing_queue_url_raises_before_any_work(
+    monkeypatch: pytest.MonkeyPatch,
+    session: Session,
+    s3: FakeS3,
+    sqs: FakeSqs,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    add_companies(session, 1)
+    aws = settings.aws.model_copy(update={"ingest_queue_url": None})
+    monkeypatch.setattr(main, "settings", settings.model_copy(update={"aws": aws}))
+
+    with (
+        caplog.at_level(logging.ERROR),
+        pytest.raises(RuntimeError, match="AWS__INGEST_QUEUE_URL is not set"),
+    ):
+        main.handler({}, None)
+
+    assert s3.gets == []
+    assert sqs.batches == []
+    [record] = caplog.records
+    assert record.getMessage() == "Error dispatching companies"
+    assert record.error == "RuntimeError"
