@@ -1,0 +1,13 @@
+# Allow-list: only what the stages copy or bind-mount.
+*
+!pyproject.toml
+!uv.lock
+!src/**
+!config/**
+!examples/**
+!scripts/**
+!tests/**
+!alembic/**
+!alembic.ini
+**/__pycache__
+**/*.pyc
