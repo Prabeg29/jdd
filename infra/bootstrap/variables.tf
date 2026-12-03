@@ -16,6 +16,18 @@ variable "github_repo" {
   default     = "Prabeg29/jdd"
 }
 
+variable "github_owner_id" {
+  description = "Numeric id of the repository owner (api.github.com/repos/<owner>/<name> .owner.id). GitHub puts it in the OIDC sub claim."
+  type        = number
+  default     = 59678623
+}
+
+variable "github_repo_id" {
+  description = "Numeric id of the repository (api.github.com/repos/<owner>/<name> .id). GitHub puts it in the OIDC sub claim."
+  type        = number
+  default     = 1473815701
+}
+
 variable "github_environment" {
   description = "The GitHub environment the deploy job runs in."
   type        = string
