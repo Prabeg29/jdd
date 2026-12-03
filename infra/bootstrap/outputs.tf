@@ -15,3 +15,8 @@ output "deploy_role_arn" {
 output "ecr_repository_url" {
   value = aws_ecr_repository.app.repository_url
 }
+
+# The main stack sets this as permissions_boundary on every runtime role.
+output "runtime_boundary_arn" {
+  value = aws_iam_policy.runtime_boundary.arn
+}

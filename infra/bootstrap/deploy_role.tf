@@ -130,14 +130,28 @@ data "aws_iam_policy_document" "terraform" {
   }
 
   # --- IAM: the functions' and scheduler's runtime roles (<name>-*) -------------------
-  # The deploy role is gha-<name>-deploy, outside this pattern, so CI can't rewrite its
-  # own permissions.
+  # The name prefix only limits which roles CI can touch. What those roles may do is
+  # capped by the runtime boundary (runtime_boundary.tf): CI can create a role or set its
+  # inline policy only if the role carries that boundary, and it can't change or remove
+  # a role's boundary (no iam:PutRolePermissionsBoundary or
+  # iam:DeleteRolePermissionsBoundary). Without this, CI could create a jdd-* role with
+  # Action "*", run a function as it, and rewrite gha-<name>-deploy from there.
+  statement {
+    sid       = "RuntimeRolesWrite"
+    actions   = ["iam:CreateRole", "iam:PutRolePolicy"]
+    resources = ["arn:aws:iam::${local.account_id}:role/${var.name}-*"]
+    condition {
+      test     = "StringEquals"
+      variable = "iam:PermissionsBoundary"
+      values   = [aws_iam_policy.runtime_boundary.arn]
+    }
+  }
   statement {
     sid = "RuntimeRoles"
     actions = [
-      "iam:CreateRole", "iam:DeleteRole", "iam:GetRole", "iam:UpdateRole",
+      "iam:DeleteRole", "iam:GetRole", "iam:UpdateRole",
       "iam:UpdateAssumeRolePolicy", "iam:TagRole", "iam:UntagRole", "iam:ListRoleTags",
-      "iam:PutRolePolicy", "iam:GetRolePolicy", "iam:DeleteRolePolicy",
+      "iam:GetRolePolicy", "iam:DeleteRolePolicy",
       "iam:ListRolePolicies", "iam:ListAttachedRolePolicies",
       "iam:ListInstanceProfilesForRole",
     ]
