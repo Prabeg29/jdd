@@ -74,32 +74,30 @@ resource "aws_iam_role_policy" "deploy" {
 # anything else in the account. Expect to add actions here as the first applies hit
 # AccessDenied: add the action, apply this stack as yourself, re-run the workflow.
 data "aws_iam_policy_document" "terraform" {
-  # --- Terraform state: the main stack's state and its .tflock file (use_lockfile) ----
-  statement {
-    sid       = "StateList"
-    actions   = ["s3:ListBucket"]
-    resources = [aws_s3_bucket.tfstate.arn]
-  }
-  statement {
-    sid       = "StateReadWrite"
-    actions   = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
-    resources = ["${aws_s3_bucket.tfstate.arn}/${var.name}/terraform.tfstate*"]
-  }
-
   # --- S3 data bucket (<name>-<account>), which holds inputs/ such as screening rules --
   statement {
-    sid     = "DataBucket"
-    actions = ["s3:*"]
-    resources = [
-      "arn:aws:s3:::${var.name}-${local.account_id}",
-      "arn:aws:s3:::${var.name}-${local.account_id}/*",
+    sid = "DataBucket"
+    actions = [
+      "s3:CreateBucket", "s3:ListBucket",
+      # aws_s3_bucket reads every sub-configuration on refresh
+      "s3:GetBucket*", "s3:GetAccelerateConfiguration", "s3:GetEncryptionConfiguration",
+      "s3:GetLifecycleConfiguration", "s3:GetReplicationConfiguration",
+      "s3:PutBucketTagging", "s3:PutBucketVersioning", "s3:PutEncryptionConfiguration",
+      # CI could relax the bucket's own block with this, but the account-level block
+      # (main.tf) still applies, and CI can't change that one.
+      "s3:PutBucketPublicAccessBlock",
     ]
+    resources = ["arn:aws:s3:::${var.name}-${local.account_id}"]
   }
 
   # --- CloudWatch Logs: one log group per function ----------------------------------
   statement {
-    sid     = "LogGroups"
-    actions = ["logs:*"]
+    sid = "LogGroups"
+    actions = [
+      "logs:CreateLogGroup", "logs:PutRetentionPolicy", "logs:DeleteRetentionPolicy",
+      "logs:TagResource", "logs:UntagResource", "logs:ListTagsForResource",
+      "logs:TagLogGroup", "logs:UntagLogGroup", "logs:ListTagsLogGroup",
+    ]
     resources = [
       "arn:aws:logs:${local.region_acc}:log-group:/aws/lambda/${var.name}-*",
       "arn:aws:logs:${local.region_acc}:log-group:/aws/lambda/${var.name}-*:*",
@@ -118,13 +116,12 @@ data "aws_iam_policy_document" "terraform" {
     resources = ["arn:aws:lambda:${local.region_acc}:function:${var.name}-*"]
   }
   statement {
-    # Creating a function from an image: Lambda reads the image as the caller, and the
-    # first time adds itself to the repository policy.
+    # Creating a function from an image: Lambda reads the image as the caller and checks
+    # the repository policy, which bootstrap manages (main.tf), so CI never sets it.
     sid = "FunctionImage"
     actions = [
       "ecr:DescribeRepositories", "ecr:DescribeImages", "ecr:ListTagsForResource",
-      "ecr:BatchGetImage", "ecr:GetDownloadUrlForLayer",
-      "ecr:GetRepositoryPolicy", "ecr:SetRepositoryPolicy",
+      "ecr:BatchGetImage", "ecr:GetDownloadUrlForLayer", "ecr:GetRepositoryPolicy",
     ]
     resources = [aws_ecr_repository.app.arn]
   }
@@ -150,7 +147,7 @@ data "aws_iam_policy_document" "terraform" {
     sid = "RuntimeRoles"
     actions = [
       "iam:DeleteRole", "iam:GetRole", "iam:UpdateRole",
-      "iam:UpdateAssumeRolePolicy", "iam:TagRole", "iam:UntagRole", "iam:ListRoleTags",
+      "iam:TagRole", "iam:UntagRole", "iam:ListRoleTags",
       "iam:GetRolePolicy", "iam:DeleteRolePolicy",
       "iam:ListRolePolicies", "iam:ListAttachedRolePolicies",
       "iam:ListInstanceProfilesForRole",
