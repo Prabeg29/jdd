@@ -1,8 +1,8 @@
 name: image
 
 # One image for every Lambda; each function picks its handler through Terraform
-# (image_config.command in infra/lambda.tf). PRs build and smoke-test it; pushes to main
-# also push it to ECR, tagged with the commit SHA.
+# (image_config.command in infra/<service>/lambda.tf). PRs build and smoke-test it; pushes to main
+# also push it to ECR, tagged with the commit SHA, then apply infra/ with that image.
 
 on:
   push:
@@ -118,3 +118,32 @@ jobs:
         run: |
           echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
           echo "Pushed \`$IMAGE@$DIGEST\` (tag \`$GITHUB_SHA\`)" >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    needs: push # skipped when push is, so this only runs on main
+    runs-on: ubuntu-latest
+    environment: prod # must match the deploy role's trust policy (environment:prod)
+    permissions:
+      contents: read
+      id-token: write # lets the job request the OIDC token
+    env:
+      TF_IN_AUTOMATION: "1"
+      TF_INPUT: "0"
+      TF_VAR_image_digest: ${{ needs.push.outputs.image_digest }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - id: aws
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.17.2"
+
+      # The state bucket is created by infra/bootstrap: <name>-tfstate-<account id>.
+      - run: terraform -chdir=infra init -backend-config="bucket=jdd-tfstate-${{ steps.aws.outputs.aws-account-id }}"
+      - run: terraform -chdir=infra plan -out=tfplan
+      - run: terraform -chdir=infra apply tfplan
