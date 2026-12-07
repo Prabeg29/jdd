@@ -4,7 +4,7 @@
 # lives here, and the deploy role has no iam:*Policy* actions on managed policies.
 #
 # Keep it to what the functions and the scheduler need. A new permission in a runtime
-# role's inline policy (infra/iam.tf, infra/schedules.tf) only takes effect once it is
+# role's inline policy (infra/<service>/iam.tf, infra/schedules.tf) only takes effect once it is
 # allowed here too.
 data "aws_iam_policy_document" "runtime_boundary" {
   statement {

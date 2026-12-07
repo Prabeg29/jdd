@@ -14,7 +14,7 @@ from shared.utils.yaml_input import InvalidInput, parse_yaml
 s3_client = boto3.client("s3", region_name=settings.aws.region)
 sqs_client = boto3.client("sqs", region_name=settings.aws.region)
 
-# Lambda formats log records as JSON (log_format = "JSON" in infra/lambda.tf)
+# Lambda formats log records as JSON (log_format = "JSON" in infra/<service>/lambda.tf)
 logger = logging.getLogger()
 logger.setLevel("INFO")
 
