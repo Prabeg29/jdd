@@ -43,3 +43,26 @@ resource "aws_ecr_lifecycle_policy" "app" {
     }]
   })
 }
+
+# Lets this project's functions pull the image. Lambda would add this itself if the caller
+# could set repository policies, but the deploy role deliberately can't.
+data "aws_iam_policy_document" "ecr_lambda" {
+  statement {
+    sid     = "LambdaPull"
+    actions = ["ecr:BatchGetImage", "ecr:GetDownloadUrlForLayer"]
+    principals {
+      type        = "Service"
+      identifiers = ["lambda.amazonaws.com"]
+    }
+    condition {
+      test     = "StringLike"
+      variable = "aws:SourceArn"
+      values   = ["arn:aws:lambda:${local.region_acc}:function:${var.name}-*"]
+    }
+  }
+}
+
+resource "aws_ecr_repository_policy" "app" {
+  repository = aws_ecr_repository.app.name
+  policy     = data.aws_iam_policy_document.ecr_lambda.json
+}

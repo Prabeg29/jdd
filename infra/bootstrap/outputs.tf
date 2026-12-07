@@ -2,6 +2,11 @@ output "account_id" {
   value = local.account_id
 }
 
+# For running the main stack from a laptop: terraform init -backend-config="bucket=..."
+output "state_bucket" {
+  value = aws_s3_bucket.tfstate.bucket
+}
+
 # Set as the AWS_DEPLOY_ROLE_ARN variable on the GitHub "prod" environment.
 output "deploy_role_arn" {
   value = aws_iam_role.deploy.arn

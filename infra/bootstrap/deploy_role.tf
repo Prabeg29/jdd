@@ -74,6 +74,23 @@ resource "aws_iam_role_policy" "deploy" {
 # anything else in the account. Expect to add actions here as the first applies hit
 # AccessDenied: add the action, apply this stack as yourself, re-run the workflow.
 data "aws_iam_policy_document" "terraform" {
+  # --- Terraform state: the main stack's state and its .tflock file (use_lockfile) ----
+  statement {
+    sid       = "StateList"
+    actions   = ["s3:ListBucket"]
+    resources = [aws_s3_bucket.tfstate.arn]
+  }
+  statement {
+    sid       = "StateReadWrite"
+    actions   = ["s3:GetObject", "s3:PutObject"]
+    resources = ["${aws_s3_bucket.tfstate.arn}/${var.name}/terraform.tfstate*"]
+  }
+  statement {
+    sid       = "StateUnlock" # only the lock file: CI never deletes the state itself
+    actions   = ["s3:DeleteObject"]
+    resources = ["${aws_s3_bucket.tfstate.arn}/${var.name}/terraform.tfstate.tflock"]
+  }
+
   # --- S3 data bucket (<name>-<account>), which holds inputs/ such as screening rules --
   statement {
     sid = "DataBucket"
@@ -82,6 +99,7 @@ data "aws_iam_policy_document" "terraform" {
       # aws_s3_bucket reads every sub-configuration on refresh
       "s3:GetBucket*", "s3:GetAccelerateConfiguration", "s3:GetEncryptionConfiguration",
       "s3:GetLifecycleConfiguration", "s3:GetReplicationConfiguration",
+      "s3:TagResource", "s3:UntagResource", "s3:ListTagsForResource",
       "s3:PutBucketTagging", "s3:PutBucketVersioning", "s3:PutEncryptionConfiguration",
       # CI could relax the bucket's own block with this, but the account-level block
       # (main.tf) still applies, and CI can't change that one.
