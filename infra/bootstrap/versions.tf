@@ -8,8 +8,8 @@ terraform {
     }
   }
 
-  # Local state for now (gitignored). Moves to an S3 state bucket once one exists
-  # (docs/aws-terraform-ci-plan.md, step 3.8).
+  # Local state for now (gitignored). It can move to the state bucket (state.tf):
+  # docs/aws-terraform-ci-plan.md, step 3.8.
 }
 
 provider "aws" {

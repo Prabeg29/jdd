@@ -23,7 +23,7 @@ is the reference: when in doubt, copy its shape.
   groups them (e.g. `settings.aws.bucket`, `settings.database.host`). Never read
   `os.environ` and never construct another `Settings()`.
 - **Logging:** use the root logger and pass fields with `extra={...}`. Lambda formats the
-  output as JSON (`log_format = "JSON"` in `infra/lambda.tf`), so there's no custom
+  output as JSON (`log_format = "JSON"` in `infra/<service>/lambda.tf`), so there's no custom
   logging setup.
 - **Handler body:** one `try` around the whole flow.
   - Catch the expected bad-input error first (e.g. `InvalidInput`). Log it and return
@@ -55,7 +55,7 @@ from shared.utils.session import SessionLocal
 
 s3_client = boto3.client("s3", region_name=settings.aws.region)
 
-# Lambda formats log records as JSON (log_format = "JSON" in infra/lambda.tf)
+# Lambda formats log records as JSON (log_format = "JSON" in infra/<service>/lambda.tf)
 logger = logging.getLogger()
 logger.setLevel("INFO")
 
