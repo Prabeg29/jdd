@@ -12,6 +12,9 @@ locals {
   # settings.database.host (src/shared/settings/base.py).
   ssm_path     = "/${var.name}"
   ssm_path_arn = "arn:aws:ssm:${local.region_acc}:parameter${local.ssm_path}"
+
+  # The app reads its S3 keys from the same file, so IAM and code can't drift apart.
+  pipeline = yamldecode(file("${path.module}/../config/pipeline.yaml"))
 }
 
 # The one image every function runs. Created by infra/bootstrap, so CI can push an image
@@ -30,5 +33,6 @@ module "sync_watchlist" {
   ssm_path             = local.ssm_path
   ssm_path_arn         = local.ssm_path_arn
   bucket               = aws_s3_bucket.data
+  screening_key        = local.pipeline.inputs.screening_key
   ingest_queue         = aws_sqs_queue.ingest
 }

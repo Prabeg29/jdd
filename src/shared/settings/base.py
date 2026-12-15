@@ -8,7 +8,7 @@ Where values come from, highest priority first:
 2. A ``.env`` file in the working directory (local development).
 3. SSM Parameter Store, only when ``SSM_PARAMETERS_PATH`` is set (Lambda). Each
    parameter under that path is one field, with ``/`` between levels:
-   ``/job-discovery/database/password`` sets ``settings.database.password``.
+   ``/jdd/database/password`` sets ``settings.database.password``.
 """
 
 import os
@@ -20,11 +20,8 @@ from pydantic_settings import (
     SettingsConfigDict,
 )
 
-from shared.settings.anthropic import AnthropicSettings
 from shared.settings.aws import AwsSettings
 from shared.settings.database import DatabaseSettings
-from shared.settings.logging import LogSettings
-from shared.settings.slack import SlackSettings
 
 
 class Settings(BaseSettings):
@@ -39,9 +36,6 @@ class Settings(BaseSettings):
 
     aws: AwsSettings
     database: DatabaseSettings
-    anthropic: AnthropicSettings
-    slack: SlackSettings
-    log: LogSettings = LogSettings()
 
     @classmethod
     def settings_customise_sources(

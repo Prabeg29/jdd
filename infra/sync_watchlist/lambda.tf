@@ -27,7 +27,7 @@ resource "aws_lambda_function" "sync_watchlist" {
       AWS__REGION           = var.region
       AWS__BUCKET           = var.bucket.bucket
       AWS__INGEST_QUEUE_URL = var.ingest_queue.url
-      # Secrets (database, Anthropic, Slack) are read from this SSM path at cold start.
+      # Secrets (database) are read from this SSM path at cold start.
       SSM_PARAMETERS_PATH = var.ssm_path
     }
   }

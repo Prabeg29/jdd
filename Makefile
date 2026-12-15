@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help sync lint format test db-up db-down validate-config
+.PHONY: help sync lint format test db-up db-down validate-config build
 
 help: ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  %-16s %s\n", $$1, $$2}'
@@ -24,5 +24,10 @@ db-down: ## Stop local Postgres
 test: db-up ## Run the test suite (starts local Postgres)
 	uv run pytest
 
-validate-config: ## Validate config/pipeline.yaml and the example files
+validate-config: ## Validate config/pipeline.yaml and the example screening rules
 	uv run python scripts/validate_config.py
+
+IMAGE ?= job-discovery:latest
+
+build: ## Build the Lambda image (x86_64) with hash-pinned dependencies
+	docker build --platform linux/amd64 --target runner -t $(IMAGE) .

@@ -33,6 +33,11 @@ variable "bucket" {
   type        = object({ bucket = string, arn = string })
 }
 
+variable "screening_key" {
+  description = "S3 key of the screening rules (inputs.screening_key in config/pipeline.yaml)."
+  type        = string
+}
+
 variable "ingest_queue" {
   description = "The queue that gets one message per company."
   type        = object({ url = string, arn = string })
