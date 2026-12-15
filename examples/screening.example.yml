@@ -1,6 +1,4 @@
-# Synthetic example of s3://<bucket>/inputs/screening.yaml. The real rules exist only in S3;
-# edit them with `make edit-screening`. The engine's golden fixtures (tests/fixtures/titles.yaml)
-# run against this file.
+# Synthetic example of s3://<bucket>/inputs/screening.yaml. The real rules exist only in S3.
 title:
   allow: [software engineer, backend engineer, platform engineer]
   avoid: [machine learning, manager, intern]
@@ -16,6 +14,6 @@ work_rights:               # decided by the judge from the posting text
 salary: {currency: XXX, min_annual: 100000, unknown: keep}
 experience: {candidate_years: 4, tolerance: 2}   # decided by the judge
 blocked_companies: [Blocked Example Co]
-checks:                    # run by `make edit-screening` before every upload
+checks:                    # titles expected to pass or fail the title rule
   pass: [Senior Software Engineer, SWE II]
   fail: [Machine Learning Engineer]

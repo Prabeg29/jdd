@@ -68,7 +68,7 @@ class FakeSqs:
 @pytest.fixture
 def s3(monkeypatch: pytest.MonkeyPatch) -> FakeS3:
     fake = FakeS3()
-    fake.put("screening.yaml", SCREENING_YAML)
+    fake.put(main.SCREENING_KEY, SCREENING_YAML)
     monkeypatch.setattr(main, "s3_client", fake)
     return fake
 
@@ -118,7 +118,7 @@ def test_sends_one_message_per_enabled_company(session: Session, s3: FakeS3, sqs
     result = main.handler({}, None)
 
     assert result == {"statusCode": 200, "message": "Dispatched 2 companies"}
-    assert s3.gets == [(settings.aws.bucket, "screening.yaml")]
+    assert s3.gets == [(settings.aws.bucket, main.SCREENING_KEY)]
     assert [queue for queue, _ in sqs.batches] == [settings.aws.ingest_queue_url]
     _, entries = sqs.batches[0]
     assert [e["Id"] for e in entries] == [str(acme_id), str(globex_id)]
@@ -193,7 +193,7 @@ def test_invalid_screening_criteria_returns_400(
     screening_yaml: str,
 ) -> None:
     add_companies(session, 2)
-    s3.put("screening.yaml", screening_yaml)
+    s3.put(main.SCREENING_KEY, screening_yaml)
 
     with caplog.at_level(logging.ERROR):
         result = main.handler({}, None)

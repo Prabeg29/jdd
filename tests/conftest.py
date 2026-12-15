@@ -33,8 +33,6 @@ TEST_SETTINGS = {
     "DATABASE__USER": "postgres",
     "DATABASE__PASSWORD": "postgres",
     "DATABASE__SSLMODE": "disable",
-    "ANTHROPIC__API_KEY": "test-anthropic-key",
-    "SLACK__BOT_TOKEN": "test-slack-token",
 }
 for key, value in TEST_SETTINGS.items():
     os.environ.setdefault(key, value)
@@ -107,14 +105,11 @@ def migrated_engine(create_database: Callable[[], str]) -> Iterator[Engine]:
         engine.dispose()
 
 
-TABLES = ("feedback", "sent_messages", "digests", "evaluations", "jobs", "companies")
-
-
 @pytest.fixture
 def clean_engine(migrated_engine: Engine) -> Engine:
-    """The migrated database with every table emptied before the test."""
+    """The migrated database with the companies table emptied before the test."""
     with migrated_engine.begin() as conn:
-        conn.execute(text(f"TRUNCATE {', '.join(TABLES)} RESTART IDENTITY CASCADE"))
+        conn.execute(text("TRUNCATE companies RESTART IDENTITY"))
     return migrated_engine
 
 

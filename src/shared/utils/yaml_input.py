@@ -4,10 +4,6 @@ Pydantic error messages can echo the offending input, and these files hold perso
 data, so a problem is reported as ``<path>: <error type>`` and nothing else.
 """
 
-import hashlib
-import json
-from typing import Any
-
 import yaml
 from pydantic import BaseModel, ValidationError
 
@@ -47,12 +43,3 @@ def parse_yaml[T: BaseModel](model: type[T], text: str | bytes) -> T:
         return model.model_validate(data)
     except ValidationError as exc:
         raise InvalidInput(field_paths(exc)) from None
-
-
-def canonical_json(data: Any) -> str:
-    """Key-sorted, whitespace-free JSON used for content hashes."""
-    return json.dumps(data, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
-
-
-def content_hash(data: Any) -> str:
-    return hashlib.sha256(canonical_json(data).encode()).hexdigest()

@@ -36,7 +36,7 @@ data "aws_iam_policy_document" "sync_watchlist" {
   statement {
     sid       = "ScreeningRules"
     actions   = ["s3:GetObject"]
-    resources = ["${var.bucket.arn}/screening.yaml"]
+    resources = ["${var.bucket.arn}/${var.screening_key}"]
   }
 
   statement {

@@ -5,7 +5,6 @@ from typing import Annotated, Literal
 from pydantic import Field, StringConstraints, field_validator
 
 from shared.schemas.base import StrictModel
-from shared.utils.yaml_input import content_hash
 
 Phrase = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 CountryCode = Annotated[str, StringConstraints(pattern=r"^[A-Z]{2}$")]
@@ -81,8 +80,3 @@ class ScreeningRules(StrictModel):
         if len({v.casefold() for v in value}) != len(value):
             raise ValueError("duplicate company")
         return value
-
-    @property
-    def ruleset_version(self) -> str:
-        """SHA-256 of the parsed rules as canonical JSON, excluding ``checks``."""
-        return content_hash(self.model_dump(mode="json", exclude={"checks"}))

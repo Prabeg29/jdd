@@ -1,37 +1,31 @@
-"""Validate the in-repo config and the synthetic example files.
-
-Scaffolding version: checks that each file present parses as YAML. Pydantic model
-validation (and `checks`) is wired in by tasks 2.1/2.2.
-"""
+"""Validate config/pipeline.yaml and the example screening rules against their models."""
 
 import sys
 from pathlib import Path
 
-import yaml
+from shared.settings.pipeline import PipelineConfig
+from shared.settings.screening import ScreeningRules
+from shared.utils.yaml_input import InvalidInput, parse_yaml
 
 ROOT = Path(__file__).resolve().parent.parent
-FILES = [
-    ROOT / "config" / "pipeline.yaml",
-    ROOT / "examples" / "companies.example.yaml",
-    ROOT / "examples" / "screening.example.yml",
-    ROOT / "examples" / "profile.example.yml",
-]
+FILES = {
+    "config/pipeline.yaml": PipelineConfig,
+    "examples/screening.example.yml": ScreeningRules,
+}
 
 
 def main() -> int:
     failed = False
-    for path in FILES:
-        rel = path.relative_to(ROOT)
-        if not path.exists():
-            print(f"skip  {rel} (not created yet)")
-            continue
+    for name, model in FILES.items():
         try:
-            yaml.safe_load(path.read_text())
-        except yaml.YAMLError as exc:
+            parse_yaml(model, (ROOT / name).read_text())
+        except InvalidInput as exc:
             failed = True
-            print(f"FAIL  {rel}: {exc}")
+            print(f"FAIL  {name}")
+            for problem in exc.problems:
+                print(f"        {problem}")
         else:
-            print(f"ok    {rel}")
+            print(f"ok    {name}")
     return 1 if failed else 0
 
 

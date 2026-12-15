@@ -20,7 +20,7 @@ concurrency:
 env:
   ECR_REPOSITORY: jdd # infra/bootstrap var.name
   # Lambda modules from local.functions in infra/main.tf. Add each handler as it lands
-  # on main: job_ingestion, job_evaluation, slack_digest.
+  # on main.
   HANDLER_MODULES: sync_watchlist
 
 jobs:
@@ -52,14 +52,13 @@ jobs:
           cache-to: type=gha,mode=max
 
       # Settings are required at import time; dummy values let every module load.
-      # Nothing connects to AWS, the database, Anthropic or Slack.
+      # Nothing connects to AWS or the database.
       - name: Import every handler inside the image
         run: |
           for module in $HANDLER_MODULES; do
             docker run --rm --entrypoint python \
               -e AWS__BUCKET=ci -e DATABASE__HOST=ci -e DATABASE__NAME=ci \
               -e DATABASE__USER=ci -e DATABASE__PASSWORD=ci \
-              -e ANTHROPIC__API_KEY=ci -e SLACK__BOT_TOKEN=ci \
               jdd:ci -c "import ${module}.main; print('ok ${module}')"
           done
 

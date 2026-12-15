@@ -41,3 +41,6 @@ data/
 .idea/
 .vscode/
 .DS_Store
+
+# Local backend settings (CI passes -backend-config)
+infra/backend.hcl
