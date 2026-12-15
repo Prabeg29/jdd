@@ -7,6 +7,7 @@ from sqlalchemy import select
 
 from shared.models import Company
 from shared.settings.base import settings
+from shared.settings.pipeline import pipeline_config
 from shared.settings.screening import ScreeningRules
 from shared.utils.session import SessionLocal
 from shared.utils.yaml_input import InvalidInput, parse_yaml
@@ -19,6 +20,7 @@ logger = logging.getLogger()
 logger.setLevel("INFO")
 
 BATCH_SIZE = 10
+SCREENING_KEY = pipeline_config().inputs.screening_key
 
 
 def send_companies_to_sqs(queue_url: str, screening_criteria: ScreeningRules) -> int:
@@ -61,7 +63,7 @@ def handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
         queue_url = settings.aws.ingest_queue_url
         if queue_url is None:
             raise RuntimeError("AWS__INGEST_QUEUE_URL is not set")
-        response = s3_client.get_object(Bucket=settings.aws.bucket, Key="screening.yaml")
+        response = s3_client.get_object(Bucket=settings.aws.bucket, Key=SCREENING_KEY)
         screening_criteria = parse_yaml(ScreeningRules, response["Body"].read())
         sent = send_companies_to_sqs(queue_url, screening_criteria)
     except InvalidInput as e:
