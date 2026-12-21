@@ -29,8 +29,13 @@ variable "ssm_path_arn" {
 }
 
 variable "bucket" {
-  description = "The bucket holding the screening rules."
+  description = "The bucket holding the company list and the screening rules."
   type        = object({ bucket = string, arn = string })
+}
+
+variable "companies_key" {
+  description = "S3 key of the company list (inputs.companies_key in config/pipeline.yaml)."
+  type        = string
 }
 
 variable "screening_key" {

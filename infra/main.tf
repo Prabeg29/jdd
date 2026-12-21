@@ -33,6 +33,7 @@ module "sync_watchlist" {
   ssm_path             = local.ssm_path
   ssm_path_arn         = local.ssm_path_arn
   bucket               = aws_s3_bucket.data
+  companies_key        = local.pipeline.inputs.companies_key
   screening_key        = local.pipeline.inputs.screening_key
   ingest_queue         = aws_sqs_queue.ingest
 }
