@@ -1,15 +1,17 @@
-"""Validate config/pipeline.yaml and the example screening rules against their models."""
+"""Validate config/pipeline.yaml and the example inputs against their models."""
 
 import sys
 from pathlib import Path
 
+from shared.schemas.companies import CompanyList
+from shared.schemas.screening import ScreeningRules
 from shared.settings.pipeline import PipelineConfig
-from shared.settings.screening import ScreeningRules
 from shared.utils.yaml_input import InvalidInput, parse_yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 FILES = {
     "config/pipeline.yaml": PipelineConfig,
+    "examples/companies.example.yaml": CompanyList,
     "examples/screening.example.yml": ScreeningRules,
 }
 

@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help sync lint format test db-up db-down validate-config build
+.PHONY: help sync lint format test db-up db-down validate-config edit-companies edit-screening build
 
 help: ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  %-16s %s\n", $$1, $$2}'
@@ -24,8 +24,14 @@ db-down: ## Stop local Postgres
 test: db-up ## Run the test suite (starts local Postgres)
 	uv run pytest
 
-validate-config: ## Validate config/pipeline.yaml and the example screening rules
+validate-config: ## Validate config/pipeline.yaml and the example inputs
 	uv run python scripts/validate_config.py
+
+edit-companies: ## Edit the company list in S3, uploading only if valid
+	uv run python scripts/cli.py edit companies
+
+edit-screening: ## Edit the screening rules in S3, uploading only if valid
+	uv run python scripts/cli.py edit screening
 
 IMAGE ?= job-discovery:latest
 
