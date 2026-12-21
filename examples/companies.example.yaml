@@ -1,0 +1,6 @@
+# Synthetic example of s3://<bucket>/inputs/companies.yaml. The real list exists only in S3;
+# edit it with `make edit-companies`.
+companies:
+  - {name: Example Co, ats: greenhouse, board: exampleco}
+  - {name: Sample Labs, ats: ashby, board: samplelabs}
+  - {name: Demo Pty Ltd, ats: lever, board: demo, enabled: false}   # paused, history kept
