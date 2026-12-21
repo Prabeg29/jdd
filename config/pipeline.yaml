@@ -1,5 +1,6 @@
 # Pipeline settings: the only config file in git and in the image. Changing it needs a deploy.
-# The screening rules themselves live only in the private S3 bucket.
+# The company list and screening rules themselves live only in the private S3 bucket.
 
-inputs:
-  screening_key: inputs/screening.yaml   # Terraform also reads this, for the IAM policy
+inputs:   # Terraform also reads these, for the IAM policy
+  companies_key: inputs/companies.yaml
+  screening_key: inputs/screening.yaml
