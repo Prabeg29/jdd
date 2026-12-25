@@ -73,13 +73,19 @@ def load_screening_criteria() -> dict[str, Any] | None:
     """Read the screening rules from S3, or None if they are unusable"""
     try:
         response = s3_client.get_object(Bucket=settings.aws.bucket, Key=SCREENING_KEY)
-        return parse_yaml(ScreeningRules, response["Body"].read()).model_dump(mode="json")
+        rules = parse_yaml(ScreeningRules, response["Body"].read())
     except (ClientError, InvalidInput) as e:
         logger.warning(
             "Failed to load screening criteria, jobs will be stored unscreened",
             extra={"error": type(e).__name__, "detail": str(e)},
         )
         return None
+
+    logger.info(
+        "Loaded screening criteria",
+        extra={"ruleset_version": rules.version, "s3_version_id": response.get("VersionId")},
+    )
+    return rules.model_dump(mode="json")
 
 
 def send_companies_to_sqs(queue_url: str, screening_criteria: dict[str, Any] | None) -> int:
