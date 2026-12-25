@@ -8,9 +8,8 @@ resource "aws_sqs_queue" "ingest_dlq" {
 
 resource "aws_sqs_queue" "ingest" {
   name = "${var.name}-ingest"
-  # AWS recommends 6x the consuming function's timeout. The ingest function doesn't
-  # exist yet; 300s is the timeout it is planned with.
-  visibility_timeout_seconds = 6 * 300
+  # AWS recommends 6x the consuming function's timeout.
+  visibility_timeout_seconds = 6 * local.ingest_timeout
   sqs_managed_sse_enabled    = true
   redrive_policy = jsonencode({
     deadLetterTargetArn = aws_sqs_queue.ingest_dlq.arn
