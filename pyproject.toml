@@ -21,6 +21,7 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = [
+    "src/ingest",
     "src/shared",
     "src/sync_watchlist",
 ]
