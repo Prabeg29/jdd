@@ -13,7 +13,7 @@ def test_upgrade_matches_models_then_downgrades(create_database: Callable[[], st
     with engine.begin() as conn:
         cfg.attributes["connection"] = conn
         command.upgrade(cfg, "head")
-        assert set(inspect(conn).get_table_names()) == {"companies", "alembic_version"}
+        assert set(inspect(conn).get_table_names()) == {"companies", "jobs", "alembic_version"}
 
         # The models and the migrations describe the same schema.
         command.check(cfg)

@@ -107,9 +107,9 @@ def migrated_engine(create_database: Callable[[], str]) -> Iterator[Engine]:
 
 @pytest.fixture
 def clean_engine(migrated_engine: Engine) -> Engine:
-    """The migrated database with the companies table emptied before the test."""
+    """The migrated database with every table emptied before the test."""
     with migrated_engine.begin() as conn:
-        conn.execute(text("TRUNCATE companies RESTART IDENTITY"))
+        conn.execute(text("TRUNCATE companies, jobs RESTART IDENTITY"))
     return migrated_engine
 
 

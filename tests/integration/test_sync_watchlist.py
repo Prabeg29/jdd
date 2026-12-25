@@ -118,7 +118,10 @@ def test_sends_one_message_per_enabled_company(session: Session, s3: FakeS3, sqs
     result = main.handler({}, None)
 
     assert result == {"statusCode": 200, "message": "Dispatched 2 companies"}
-    assert s3.gets == [(settings.aws.bucket, main.SCREENING_KEY)]
+    assert s3.gets == [
+        (settings.aws.bucket, main.COMPANIES_KEY),
+        (settings.aws.bucket, main.SCREENING_KEY),
+    ]
     assert [queue for queue, _ in sqs.batches] == [settings.aws.ingest_queue_url]
     _, entries = sqs.batches[0]
     assert [e["Id"] for e in entries] == [str(acme_id), str(globex_id)]
@@ -183,26 +186,27 @@ def test_no_enabled_companies_sends_nothing(session: Session, s3: FakeS3, sqs: F
         pytest.param("title: [unclosed", id="malformed-yaml"),
         pytest.param("location: {accept_remote: [AU]}\n", id="missing-title"),
         pytest.param(SCREENING_YAML + "surprise: 1\n", id="unknown-field"),
+        pytest.param(None, id="missing-file"),
     ],
 )
-def test_invalid_screening_criteria_returns_400(
+def test_unusable_screening_criteria_sends_messages_without_rules(
     session: Session,
     s3: FakeS3,
     sqs: FakeSqs,
     caplog: pytest.LogCaptureFixture,
-    screening_yaml: str,
+    screening_yaml: str | None,
 ) -> None:
     add_companies(session, 2)
-    s3.put(main.SCREENING_KEY, screening_yaml)
+    s3.objects.clear()
+    if screening_yaml is not None:
+        s3.put(main.SCREENING_KEY, screening_yaml)
 
-    with caplog.at_level(logging.ERROR):
+    with caplog.at_level(logging.WARNING):
         result = main.handler({}, None)
 
-    assert result == {"statusCode": 400, "message": "Invalid screening criteria"}
-    assert sqs.batches == []
-    [record] = caplog.records
-    assert record.getMessage() == "Failed to load screening criteria"
-    assert record.error == "InvalidInput"
+    assert result == {"statusCode": 200, "message": "Dispatched 2 companies"}
+    assert [body["screening_criteria"] for body in sqs.bodies] == [None, None]
+    assert "Failed to load screening criteria, jobs will be stored unscreened" in caplog.messages
 
 
 def test_failed_sqs_entries_raise(
@@ -220,20 +224,6 @@ def test_failed_sqs_entries_raise(
     [record] = caplog.records
     assert record.getMessage() == "Error dispatching companies"
     assert record.error == "RuntimeError"
-
-
-def test_missing_screening_file_raises(
-    session: Session, s3: FakeS3, sqs: FakeSqs, caplog: pytest.LogCaptureFixture
-) -> None:
-    add_companies(session, 1)
-    s3.objects.clear()
-
-    with caplog.at_level(logging.ERROR), pytest.raises(ClientError):
-        main.handler({}, None)
-
-    assert sqs.batches == []
-    [record] = caplog.records
-    assert record.error == "ClientError"
 
 
 def test_missing_queue_url_raises_before_any_work(

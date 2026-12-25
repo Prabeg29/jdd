@@ -69,10 +69,21 @@ def sync_companies() -> None:
         session.commit()
 
 
-def send_companies_to_sqs(queue_url: str, screening_criteria: ScreeningRules) -> int:
-    """Push one SQS message per enabled company"""
-    criteria = screening_criteria.model_dump(mode="json")
+def load_screening_criteria() -> dict[str, Any] | None:
+    """Read the screening rules from S3, or None if they are unusable"""
+    try:
+        response = s3_client.get_object(Bucket=settings.aws.bucket, Key=SCREENING_KEY)
+        return parse_yaml(ScreeningRules, response["Body"].read()).model_dump(mode="json")
+    except (ClientError, InvalidInput) as e:
+        logger.warning(
+            "Failed to load screening criteria, jobs will be stored unscreened",
+            extra={"error": type(e).__name__, "detail": str(e)},
+        )
+        return None
 
+
+def send_companies_to_sqs(queue_url: str, screening_criteria: dict[str, Any] | None) -> int:
+    """Push one SQS message per enabled company"""
     with SessionLocal() as session:
         companies = session.scalars(select(Company).where(Company.enabled).order_by(Company.id))
         entries = [
@@ -83,7 +94,7 @@ def send_companies_to_sqs(queue_url: str, screening_criteria: ScreeningRules) ->
                         "company_id": company.id,
                         "ats": company.ats,
                         "board_token": company.board_token,
-                        "screening_criteria": criteria,
+                        "screening_criteria": screening_criteria,
                     }
                 ),
             }
@@ -104,12 +115,7 @@ def handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
         if queue_url is None:
             raise RuntimeError("AWS__INGEST_QUEUE_URL is not set")
         sync_companies()
-        response = s3_client.get_object(Bucket=settings.aws.bucket, Key=SCREENING_KEY)
-        screening_criteria = parse_yaml(ScreeningRules, response["Body"].read())
-        sent = send_companies_to_sqs(queue_url, screening_criteria)
-    except InvalidInput as e:
-        logger.error("Failed to load screening criteria", extra={"error": type(e).__name__})
-        return {"statusCode": 400, "message": "Invalid screening criteria"}
+        sent = send_companies_to_sqs(queue_url, load_screening_criteria())
     except Exception as e:
         logger.error("Error dispatching companies", extra={"error": type(e).__name__})
         raise

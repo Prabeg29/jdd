@@ -21,7 +21,7 @@ env:
   ECR_REPOSITORY: jdd # infra/bootstrap var.name
   # Lambda modules from local.functions in infra/main.tf. Add each handler as it lands
   # on main.
-  HANDLER_MODULES: sync_watchlist
+  HANDLER_MODULES: sync_watchlist ingest
 
 jobs:
   lint:

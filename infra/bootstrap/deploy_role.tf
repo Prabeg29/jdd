@@ -133,6 +133,26 @@ data "aws_iam_policy_document" "terraform" {
     actions   = ["lambda:*"]
     resources = ["arn:aws:lambda:${local.region_acc}:function:${var.name}-*"]
   }
+  # The ingest queue's trigger. Its ARN holds a random UUID, so it is scoped by the function
+  # it invokes; the tag actions don't support that condition.
+  statement {
+    sid = "EventSourceMappings"
+    actions = [
+      "lambda:CreateEventSourceMapping", "lambda:GetEventSourceMapping",
+      "lambda:UpdateEventSourceMapping", "lambda:DeleteEventSourceMapping",
+    ]
+    resources = ["*"]
+    condition {
+      test     = "ArnLike"
+      variable = "lambda:FunctionArn"
+      values   = ["arn:aws:lambda:${local.region_acc}:function:${var.name}-*"]
+    }
+  }
+  statement {
+    sid       = "EventSourceMappingTags"
+    actions   = ["lambda:ListTags", "lambda:TagResource", "lambda:UntagResource"]
+    resources = ["arn:aws:lambda:${local.region_acc}:event-source-mapping:*"]
+  }
   statement {
     # Creating a function from an image: Lambda reads the image as the caller and checks
     # the repository policy, which bootstrap manages (main.tf), so CI never sets it.
