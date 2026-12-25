@@ -1,9 +1,13 @@
 from datetime import datetime
+from typing import TYPE_CHECKING
 
 from sqlalchemy import Boolean, DateTime, Text, UniqueConstraint, text
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from shared.models.base import Base, IdMixin, one_of
+
+if TYPE_CHECKING:
+    from shared.models.job import Job
 
 ATS_VALUES = ("greenhouse", "lever", "ashby")
 
@@ -50,4 +54,11 @@ class Company(IdMixin, Base):
         "last_fetch_at",
         DateTime(timezone=True),
         nullable=True,
+    )
+    # Eager load it in the query, e.g. selectinload(Company.jobs). Anything else raises
+    # instead of quietly running one more query per company.
+    jobs: Mapped[list["Job"]] = relationship(
+        "Job",
+        lazy="raise",
+        order_by="Job.id",
     )
