@@ -56,12 +56,38 @@ COUNTRIES = {
     "florida": "US",
     "united kingdom": "GB",
     "uk": "GB",
+    "gb": "GB",
     "england": "GB",
     "scotland": "GB",
     "canada": "CA",
     "ireland": "IE",
     "india": "IN",
     "singapore": "SG",
+    "japan": "JP",
+    "south korea": "KR",
+    "philippines": "PH",
+    "israel": "IL",
+    "united arab emirates": "AE",
+    "uae": "AE",
+    "brazil": "BR",
+    "germany": "DE",
+    "france": "FR",
+    "spain": "ES",
+    "portugal": "PT",
+    "italy": "IT",
+    "netherlands": "NL",
+    "belgium": "BE",
+    "switzerland": "CH",
+    "austria": "AT",
+    "sweden": "SE",
+    "norway": "NO",
+    "denmark": "DK",
+    "poland": "PL",
+    "romania": "RO",
+    "hungary": "HU",
+    "croatia": "HR",
+    "estonia": "EE",
+    "czech republic": "CZ",
 }
 FOREIGN = "|".join(name for name, code in COUNTRIES.items() if code not in ("AU", "NZ"))
 # "Melbourne, FL" and "Perth, Scotland" are not the Australian cities.
@@ -137,6 +163,34 @@ def parse_locations(text: str) -> list[dict[str, Any]]:
             location = Location(text=part, city=city, region=region, country=country, remote=remote)
             locations.append(location.model_dump(exclude_none=True))
     return locations
+
+
+def parse_address(
+    text: str, city: str | None, region: str | None, country: str | None
+) -> list[dict[str, Any]]:
+    """Like parse_locations, but trusting the address fields the ATS supplies"""
+    city, region, country = ((field or "").strip() for field in (city, region, country))
+    # Country-wide postings leave the city out or repeat the country in it.
+    if not city or not country or city == country:
+        locations = parse_locations(f"{text}, {country}" if country else text)
+        return [location | {"text": text} for location in locations]
+
+    code = COUNTRIES.get(country.casefold())
+    known_city = CITIES.get(city.casefold())
+    if known_city and known_city[2] == code:
+        city, region, _ = known_city
+    elif region == country:
+        region = None
+    elif code == "AU":
+        region = REGIONS.get(region.casefold(), region)
+    location = Location(
+        text=text,
+        city=city,
+        region=region or None,
+        country=code,
+        remote=True if re.search(r"\bremote\b", text, re.IGNORECASE) else None,
+    )
+    return [location.model_dump(exclude_none=True)]
 
 
 def content_hash(job: dict[str, Any]) -> str:

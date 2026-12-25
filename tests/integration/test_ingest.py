@@ -191,16 +191,15 @@ def test_unexpected_error_raises_for_sqs_to_retry(
     assert stored(session) == {}
 
 
-@pytest.mark.parametrize("ats", ["lever", "ashby"])
-def test_other_ats_is_logged_and_skipped(
-    company: Company, board: FakeBoard, caplog: pytest.LogCaptureFixture, ats: str
+def test_unsupported_ats_is_logged_and_skipped(
+    company: Company, board: FakeBoard, caplog: pytest.LogCaptureFixture
 ) -> None:
     with caplog.at_level(logging.WARNING):
-        assert ingest(company, ats=ats)["statusCode"] == 200
+        assert ingest(company, ats="lever")["statusCode"] == 200
 
     assert board.urls == []
     [record] = caplog.records
-    assert (record.levelname, record.ats) == ("WARNING", ats)
+    assert (record.levelname, record.ats) == ("WARNING", "lever")
 
 
 def test_board_changed_since_dispatch_stores_nothing(

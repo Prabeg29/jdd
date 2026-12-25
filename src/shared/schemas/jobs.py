@@ -20,6 +20,22 @@ class TextAttribute(StrictModel):
     source: Literal["ats", "llm"]
 
 
+class WorkplaceType(StrictModel):
+    value: Literal["onsite", "hybrid", "remote"]
+    source: Literal["ats", "llm"]
+
+
+class Salary(StrictModel):
+    min: float | None = None
+    max: float | None = None
+    currency: str
+    period: Literal["year", "month", "week", "day", "hour"]
+    source: Literal["ats", "llm"]
+
+
 class JobAttributes(StrictModel):
-    # shortcut: only what Greenhouse lists, add the other design.md §6 fields with their adapters
+    # shortcut: only what the ATS clients supply, add yoe_min and work_rights with the evaluation
     department: TextAttribute | None = None
+    employment_type: TextAttribute | None = None
+    workplace_type: WorkplaceType | None = None
+    salary: Salary | None = None
