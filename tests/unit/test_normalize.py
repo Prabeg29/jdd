@@ -4,6 +4,7 @@ from shared.integrations.ats.normalize import (
     content_hash,
     html_to_text,
     normalize_title,
+    parse_address,
     parse_locations,
 )
 
@@ -58,6 +59,30 @@ def test_parse_locations(text: str, expected: list[dict]) -> None:
     locations = parse_locations(text)
     assert all(location["text"] for location in locations)
     assert [{k: v for k, v in loc.items() if k != "text"} for loc in locations] == expected
+
+
+@pytest.mark.parametrize(
+    ("address", "expected"),
+    [
+        (("Sydney HQ", "Sydney", "New South Wales", "Australia"), SYDNEY),
+        (("Sydney", "Sydney", "Australia", "Australia"), SYDNEY),
+        (("Sydney", None, None, "Australia"), SYDNEY),
+        (("Sydney", None, None, None), SYDNEY),
+        (
+            ("Cairns", "Cairns", "Queensland", "Australia"),
+            {"city": "Cairns", "region": "QLD", "country": "AU"},
+        ),
+        (
+            ("Melbourne", "Melbourne", "Florida", "USA"),
+            {"city": "Melbourne", "region": "Florida", "country": "US"},
+        ),
+        (("Remote (US)", "", "", "United States"), {"country": "US", "remote": True}),
+        (("Spain", "Spain", "Spain", "Spain"), {"country": "ES"}),
+        (("Europe", None, None, "European Union"), {}),
+    ],
+)
+def test_parse_address(address: tuple[str | None, ...], expected: dict) -> None:
+    assert parse_address(*address) == [{"text": address[0]} | expected]
 
 
 def fingerprint(markup: str = "<p>One</p><p>Two</p>", **overrides: object) -> str:
