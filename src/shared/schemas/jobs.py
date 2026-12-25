@@ -1,5 +1,6 @@
 """Documents stored as JSONB on ``jobs``. A field is absent when unknown, never guessed."""
 
+from datetime import datetime
 from typing import Literal
 
 from shared.schemas.base import StrictModel
@@ -39,3 +40,18 @@ class JobAttributes(StrictModel):
     employment_type: TextAttribute | None = None
     workplace_type: WorkplaceType | None = None
     salary: Salary | None = None
+
+
+class RuleResult(StrictModel):
+    rule: Literal["blocked_company", "title", "location", "salary", "work_rights", "experience"]
+    outcome: Literal["pass", "fail", "unknown"]
+    detail: str
+
+
+class ScreeningResult(StrictModel):
+    """The latest screening, replaced as a whole."""
+
+    outcome: Literal["candidate", "screened_out"]
+    rules: list[RuleResult]
+    ruleset_version: str
+    screened_at: datetime

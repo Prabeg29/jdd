@@ -1,5 +1,7 @@
 """``screening.yaml``: the screening rules, kept only in the private S3 bucket."""
 
+import hashlib
+import json
 from typing import Annotated, Literal
 
 from pydantic import Field, StringConstraints, field_validator
@@ -73,6 +75,13 @@ class ScreeningRules(StrictModel):
     experience: ExperienceRules | None = None
     blocked_companies: list[Phrase] = []
     checks: TitleChecks = TitleChecks()
+
+    @property
+    def version(self) -> str:
+        """Hash of the parsed rules, so formatting, comments and `checks` don't change it"""
+        # Without defaults, so a deploy that adds an optional rule doesn't change it either.
+        content = self.model_dump(mode="json", exclude={"checks"}, exclude_defaults=True)
+        return hashlib.sha256(json.dumps(content, sort_keys=True).encode()).hexdigest()
 
     @field_validator("blocked_companies")
     @classmethod

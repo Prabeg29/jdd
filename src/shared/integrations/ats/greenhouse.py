@@ -13,7 +13,11 @@ from shared.integrations.ats.normalize import (
     normalize_title,
     parse_locations,
 )
-from shared.schemas.jobs import JobAttributes, TextAttribute
+from shared.schemas.jobs import JobAttributes, Salary, TextAttribute
+
+# shortcut: Greenhouse states no pay period, so a range is taken as annual unless it tops out
+# below this. Read the range's title if boards turn up with monthly pay above it.
+MIN_ANNUAL_PAY = 10_000
 
 
 class Greenhouse:
@@ -21,6 +25,13 @@ class Greenhouse:
         """Every published posting on the board"""
         url = f"https://boards-api.greenhouse.io/v1/boards/{quote(board_token, safe='')}/jobs"
         return [to_job(posting) for posting in get_json(url, {"content": "true"})["jobs"]]
+
+    def fetch_pay(self, board_token: str, ats_job_id: str) -> Salary | None:
+        """One posting's pay, which the list endpoint leaves out"""
+        board = quote(board_token, safe="")
+        url = f"https://boards-api.greenhouse.io/v1/boards/{board}/jobs/{ats_job_id}"
+        posting = get_json(url, {"pay_transparency": "true"})
+        return parse_pay(posting.get("pay_input_ranges") or [])
 
 
 def to_job(posting: dict[str, Any]) -> Posting:
@@ -45,3 +56,23 @@ def to_job(posting: dict[str, Any]) -> Posting:
         "ats_updated_at": datetime.fromisoformat(updated_at) if updated_at else None,
     }
     return Posting(**job, content_hash=content_hash(job))
+
+
+def parse_pay(ranges: list[dict[str, Any]]) -> Salary | None:
+    """The span of the ranges (one per area, say) that share the first one's currency"""
+    amounts = [
+        cents / 100
+        for pay in ranges
+        if pay["currency_type"] == ranges[0]["currency_type"]
+        for cents in (pay.get("min_cents"), pay.get("max_cents"))
+        if cents
+    ]
+    if not amounts or max(amounts) < MIN_ANNUAL_PAY:
+        return None
+    return Salary(
+        min=min(amounts),
+        max=max(amounts),
+        currency=ranges[0]["currency_type"],
+        period="year",
+        source="ats",
+    )

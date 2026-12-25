@@ -12,6 +12,11 @@ from shared.schemas.screening import Phrase
 CompanyName = Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"[^\W_]")]
 
 
+def company_slug(name: str) -> str:
+    """The company's identity: its name without case, outer whitespace or punctuation"""
+    return re.sub(r"[\W_]+", "-", name.casefold()).strip("-")
+
+
 class CompanyEntry(StrictModel):
     name: CompanyName
     ats: Literal["greenhouse", "lever", "ashby"]
@@ -20,8 +25,7 @@ class CompanyEntry(StrictModel):
 
     @property
     def slug(self) -> str:
-        """The company's identity: its name without case, outer whitespace or punctuation"""
-        return re.sub(r"[\W_]+", "-", self.name.casefold()).strip("-")
+        return company_slug(self.name)
 
 
 class CompanyList(StrictModel):
