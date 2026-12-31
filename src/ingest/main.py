@@ -134,12 +134,12 @@ def handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
         postings = ATS_CLIENTS[message["ats"]].fetch_jobs(message["board_token"])
         counts = store_jobs(message, postings, fetched_at)
     except FetchFailed as e:
-        # Already retried. Nothing is stored, so the company's jobs stay as they were.
+        # Nothing is stored. Raising makes SQS redeliver, then move the message to the DLQ.
         logger.error(
             "Failed to fetch board",
             extra=fields | {"reason": e.reason, "http_status": e.http_status},
         )
-        return {"statusCode": 502, "message": f"Fetch failed: {e.reason}"}
+        raise
     except Exception as e:
         logger.error("Error ingesting company", extra=fields | {"error": type(e).__name__})
         raise
