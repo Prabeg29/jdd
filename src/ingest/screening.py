@@ -92,7 +92,12 @@ def location_rule(locations: list[dict[str, Any]], rules: LocationRules) -> Rule
             return RuleResult(rule="location", outcome="pass", detail=detail)
         undecided = undecided or None in matches
     if undecided:
-        return unknown("location", "location not stated precisely enough", rules.unknown)
+        places = [", ".join(filter(None, (p.city, p.region, p.country))) for p in rules.accept] + [
+            f"remote within {country}" for country in rules.accept_remote
+        ]
+        # The judge decides it from the posting text, so it needs the setting.
+        detail = f"location not stated precisely enough, accepted: {'; '.join(places)}"
+        return unknown("location", detail, rules.unknown)
     names = ", ".join(dict.fromkeys(location["text"] for location in known))
     return RuleResult(rule="location", outcome="fail", detail=f"outside accepted places: {names}")
 
@@ -117,14 +122,16 @@ def matches_place(location: dict[str, Any], place: AcceptedPlace) -> bool | None
 
 def salary_rule(salary: Salary | None, rules: SalaryRules) -> RuleResult:
     """Compare the top of the ATS-supplied annual pay with the minimum"""
+    # The judge decides an unknown from the posting text, so it needs the setting.
+    minimum = f"minimum {rules.min_annual} {rules.currency} per year"
     if salary is None or salary.source != "ats":
-        return unknown("salary", "no salary from the ATS", rules.unknown)
+        return unknown("salary", f"no salary from the ATS, {minimum}", rules.unknown)
     if salary.currency != rules.currency or salary.period != "year":
-        detail = f"salary is in {salary.currency} per {salary.period}"
+        detail = f"salary is in {salary.currency} per {salary.period}, {minimum}"
         return unknown("salary", detail, rules.unknown)
     top = salary.min if salary.max is None else salary.max
     if top is None:
-        return unknown("salary", "no salary from the ATS", rules.unknown)
+        return unknown("salary", f"no salary from the ATS, {minimum}", rules.unknown)
     below = top < rules.min_annual
     return RuleResult(
         rule="salary",

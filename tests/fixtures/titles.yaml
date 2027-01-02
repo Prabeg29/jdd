@@ -1,0 +1,14 @@
+# Expected title rule outcomes under examples/screening.example.yml.
+# Same format as the `checks` section of screening.yaml.
+pass:
+  - Senior Software Engineer, Payments
+  - Sr. Backend Engineer
+  - SWE II
+  - Platform Eng (Contract)
+  - BACKEND ENGINEER
+fail:
+  - Software Engineer, Machine Learning   # avoid beats allow
+  - Software Engineer Intern
+  - Engineering Manager
+  - Software Engineering Lead             # whole words only
+  - Accountant
