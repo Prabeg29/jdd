@@ -45,3 +45,6 @@ data/
 
 # Local backend settings (CI passes -backend-config)
 infra/backend.hcl
+
+# Planning documents, kept local
+openspec/
