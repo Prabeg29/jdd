@@ -4,6 +4,7 @@ import sys
 from pathlib import Path
 
 from shared.schemas.companies import CompanyList
+from shared.schemas.profile import Profile
 from shared.schemas.screening import ScreeningRules
 from shared.settings.pipeline import PipelineConfig
 from shared.utils.yaml_input import InvalidInput, parse_yaml
@@ -13,6 +14,7 @@ FILES = {
     "config/pipeline.yaml": PipelineConfig,
     "examples/companies.example.yaml": CompanyList,
     "examples/screening.example.yml": ScreeningRules,
+    "examples/profile.example.yml": Profile,
 }
 
 

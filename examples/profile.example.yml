@@ -1,0 +1,28 @@
+# Synthetic example of s3://<bucket>/inputs/profile.yml. The real profile exists only in S3;
+# edit it with `make edit-profile`. No contact details: the schema rejects them.
+resume:
+  summary: Example engineer with several years building example systems.
+  experience:
+    - company: Example Co
+      title: Example Engineer
+      start: 2000-01
+      end: null              # null means current
+      location: Example City
+      highlights:
+        - Built an example service that did example things.
+  skills:
+    languages: [LangA, LangB]
+    platforms: [PlatformA]
+  education:
+    - institution: Example University
+      degree: Example Degree
+      year: 2000
+  certifications: []
+preferences:
+  target_roles: [Example Role]
+  must_have: [LangA]
+  nice_to_have: [PlatformA]
+  dealbreakers: [Example dealbreaker]
+  work_mode: hybrid
+  company_stage: [example-stage]
+  notes: Example notes for the judge.

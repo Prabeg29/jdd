@@ -50,3 +50,23 @@ checks:
 `tests/fixtures/titles.yaml` tests the title rule itself, not your choices. It has the same `pass`
 and `fail` lists, evaluated against `examples/screening.example.yml`. To cover a new case, add a
 synthetic title there and run `make test`.
+
+## Candidate profile
+
+Your resume and preferences are one YAML file, kept only in the private S3 bucket. Change it with:
+
+```sh
+make edit-profile
+```
+
+It works like `make edit-screening` and needs no deploy. `examples/profile.example.yml` shows every
+field with synthetic values. Unknown keys are rejected, and there are no fields for contact details.
+
+| Section | Required | Optional |
+|---|---|---|
+| `resume` | `summary`, `experience` (at least one entry), `skills` | `education`, `certifications` |
+| `preferences` | `target_roles` | `must_have`, `nice_to_have`, `dealbreakers`, `work_mode`, `company_stage`, `notes` |
+
+Each `experience` entry needs `company`, `title` and `start` (`2020-01`). Leave out `end` for the
+current job. Changing the content re-evaluates open jobs first seen in the last 7 days; changing
+only comments, key order or layout does not.

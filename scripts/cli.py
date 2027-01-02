@@ -7,6 +7,7 @@ import typer
 
 from edit_s3_yaml import edit_s3_yaml
 from shared.schemas.companies import CompanyList
+from shared.schemas.profile import Profile
 from shared.schemas.screening import ScreeningRules
 from shared.settings.pipeline import pipeline_config
 
@@ -24,6 +25,11 @@ INPUTS = {
         ScreeningRules,
         EXAMPLES / "screening.example.yml",
     ),
+    "profile": (
+        pipeline_config().inputs.profile_key,
+        Profile,
+        EXAMPLES / "profile.example.yml",
+    ),
 }
 
 app = typer.Typer(no_args_is_help=True, help="Operator commands for the job discovery pipeline.")
@@ -35,7 +41,7 @@ def main() -> None:
 
 
 @app.command()
-def edit(name: Literal["companies", "screening"]) -> None:
+def edit(name: Literal["companies", "screening", "profile"]) -> None:
     """Edit an input in S3, uploading only if valid."""
     edit_s3_yaml(*INPUTS[name])
 

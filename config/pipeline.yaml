@@ -4,3 +4,4 @@
 inputs:   # Terraform also reads these, for the IAM policy
   companies_key: inputs/companies.yaml
   screening_key: inputs/screening.yaml
+  profile_key: inputs/profile.yml

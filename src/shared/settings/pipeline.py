@@ -13,6 +13,7 @@ DEFAULT_PATH = Path("config/pipeline.yaml")
 class Inputs(StrictModel):
     companies_key: str = "inputs/companies.yaml"
     screening_key: str = "inputs/screening.yaml"
+    profile_key: str = "inputs/profile.yml"
 
 
 class PipelineConfig(StrictModel):

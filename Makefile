@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help sync lint format test db-up db-down validate-config edit-companies edit-screening build
+.PHONY: help sync lint format test db-up db-down validate-config edit-companies edit-screening edit-profile build
 
 help: ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  %-16s %s\n", $$1, $$2}'
@@ -32,6 +32,9 @@ edit-companies: ## Edit the company list in S3, uploading only if valid
 
 edit-screening: ## Edit the screening rules in S3, uploading only if valid
 	uv run python scripts/cli.py edit screening
+
+edit-profile: ## Edit the resume and preferences in S3, uploading only if valid
+	uv run python scripts/cli.py edit profile
 
 IMAGE ?= job-discovery:latest
 
