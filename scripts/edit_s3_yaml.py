@@ -11,6 +11,8 @@ import typer
 from botocore.exceptions import BotoCoreError, ClientError
 from pydantic import BaseModel
 
+from ingest.screening import failed_checks
+from shared.schemas.screening import ScreeningRules
 from shared.settings.base import settings
 from shared.utils.yaml_input import InvalidInput, parse_yaml
 
@@ -66,7 +68,9 @@ def edit_s3_yaml(key: str, model: type[BaseModel], example: Path) -> None:
                 typer.echo("No changes, nothing uploaded")
                 return
             try:
-                parse_yaml(model, edited)
+                parsed = parse_yaml(model, edited)
+                if isinstance(parsed, ScreeningRules) and (problems := failed_checks(parsed)):
+                    raise InvalidInput(problems)
                 break
             except InvalidInput as e:
                 typer.echo(f"{key} is invalid:", err=True)

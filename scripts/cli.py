@@ -19,7 +19,6 @@ INPUTS = {
         CompanyList,
         EXAMPLES / "companies.example.yaml",
     ),
-    # shortcut: the file's `checks` are not run, add them once the title rule exists (task 8.9)
     "screening": (
         pipeline_config().inputs.screening_key,
         ScreeningRules,
