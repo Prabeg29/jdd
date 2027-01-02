@@ -1,5 +1,32 @@
 # job-discovery
 
+## Companies
+
+The companies to track are one YAML file, kept only in the private S3 bucket. Change it with:
+
+```sh
+make edit-companies
+```
+
+It downloads the list, opens it in `$EDITOR`, validates it, uploads it only if it is valid, and
+deletes the local copy. The next `sync_watchlist` run uses it, with no deploy.
+
+```yaml
+companies:
+  - {name: Example Co, ats: greenhouse, board: exampleco}
+  - {name: Demo Pty Ltd, ats: lever, board: demo, enabled: false}
+```
+
+| Field | Meaning |
+|---|---|
+| `name` | Identifies the company, ignoring case and punctuation. Must be unique |
+| `ats` | `greenhouse`, `lever` or `ashby` |
+| `board` | The company's name in its job board URL. Must be unique within an `ats` |
+| `enabled` | Optional. `false` stops fetching the company and keeps its history |
+
+Removing a company also keeps its history. Changing its `ats` or `board` makes the next fetch count
+as its first, so those jobs are backlog.
+
 ## Screening rules
 
 Screening drops jobs that clearly don't fit before any LLM cost. The rules are personal, so they
