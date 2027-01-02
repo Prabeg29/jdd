@@ -37,6 +37,7 @@ module "sync_watchlist" {
   bucket               = aws_s3_bucket.data
   companies_key        = local.pipeline.inputs.companies_key
   screening_key        = local.pipeline.inputs.screening_key
+  profile_key          = local.pipeline.inputs.profile_key
   ingest_queue         = aws_sqs_queue.ingest
 }
 

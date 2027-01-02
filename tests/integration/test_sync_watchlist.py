@@ -4,6 +4,7 @@ import io
 import json
 import logging
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -121,6 +122,7 @@ def test_sends_one_message_per_enabled_company(session: Session, s3: FakeS3, sqs
     assert result == {"statusCode": 200, "message": "Dispatched 2 companies"}
     assert s3.gets == [
         (settings.aws.bucket, main.COMPANIES_KEY),
+        (settings.aws.bucket, main.PROFILE_KEY),
         (settings.aws.bucket, main.SCREENING_KEY),
     ]
     assert [queue for queue, _ in sqs.batches] == [settings.aws.ingest_queue_url]
@@ -208,6 +210,47 @@ def test_unusable_screening_criteria_sends_messages_without_rules(
     assert result == {"statusCode": 200, "message": "Dispatched 2 companies"}
     assert [body["screening_criteria"] for body in sqs.bodies] == [None, None]
     assert "Failed to load screening criteria, jobs will be stored unscreened" in caplog.messages
+
+
+@pytest.mark.parametrize(
+    ("profile", "detail"),
+    [
+        pytest.param(None, "NoSuchKey", id="missing-file"),
+        pytest.param("resume: {summary: PRIVATE}\n", "resume.skills: missing", id="invalid"),
+    ],
+)
+def test_unusable_profile_is_logged_without_its_content(
+    session: Session,
+    s3: FakeS3,
+    sqs: FakeSqs,
+    caplog: pytest.LogCaptureFixture,
+    profile: str | None,
+    detail: str,
+) -> None:
+    add_companies(session, 1)
+    if profile is not None:
+        s3.put(main.PROFILE_KEY, profile)
+
+    assert main.handler({}, None)["message"] == "Dispatched 1 companies"
+
+    [record] = [r for r in caplog.records if r.getMessage().startswith("Failed to load profile")]
+    assert detail in record.detail
+    assert "PRIVATE" not in record.detail
+
+
+def test_valid_inputs_log_no_problem_and_no_rule_content(
+    session: Session, s3: FakeS3, sqs: FakeSqs, caplog: pytest.LogCaptureFixture
+) -> None:
+    add_companies(session, 1)
+    s3.put(main.COMPANIES_KEY, "companies: [{name: Company 0, ats: greenhouse, board: board-0}]")
+    s3.put(main.PROFILE_KEY, Path("examples/profile.example.yml").read_text())
+
+    main.handler({}, None)
+
+    assert [r for r in caplog.records if r.levelno >= logging.WARNING] == []
+    logged = " ".join(str(vars(r)) for r in caplog.records)
+    assert "backend engineer" not in logged
+    assert "Blocked Co" not in logged
 
 
 def test_failed_sqs_entries_raise(

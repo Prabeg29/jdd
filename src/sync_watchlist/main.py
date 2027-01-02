@@ -9,6 +9,7 @@ from sqlalchemy import select
 
 from shared.models import Company
 from shared.schemas.companies import CompanyList
+from shared.schemas.profile import Profile
 from shared.schemas.screening import ScreeningRules
 from shared.settings.base import settings
 from shared.settings.pipeline import pipeline_config
@@ -26,6 +27,7 @@ logger.setLevel("INFO")
 BATCH_SIZE = 10
 COMPANIES_KEY = pipeline_config().inputs.companies_key
 SCREENING_KEY = pipeline_config().inputs.screening_key
+PROFILE_KEY = pipeline_config().inputs.profile_key
 
 
 def sync_companies() -> None:
@@ -88,6 +90,18 @@ def load_screening_criteria() -> dict[str, Any] | None:
     return rules.model_dump(mode="json")
 
 
+def check_profile() -> None:
+    """Log a missing or invalid profile now, before evaluate needs it"""
+    try:
+        response = s3_client.get_object(Bucket=settings.aws.bucket, Key=PROFILE_KEY)
+        parse_yaml(Profile, response["Body"].read())
+    except (ClientError, InvalidInput) as e:
+        logger.warning(
+            "Failed to load profile, jobs will not be evaluated",
+            extra={"error": type(e).__name__, "detail": str(e)},
+        )
+
+
 def send_companies_to_sqs(queue_url: str, screening_criteria: dict[str, Any] | None) -> int:
     """Push one SQS message per enabled company"""
     with SessionLocal() as session:
@@ -121,6 +135,7 @@ def handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
         if queue_url is None:
             raise RuntimeError("AWS__INGEST_QUEUE_URL is not set")
         sync_companies()
+        check_profile()
         sent = send_companies_to_sqs(queue_url, load_screening_criteria())
     except Exception as e:
         logger.error("Error dispatching companies", extra={"error": type(e).__name__})

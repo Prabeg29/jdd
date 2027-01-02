@@ -11,8 +11,8 @@ data "aws_iam_policy_document" "lambda_assume" {
   }
 }
 
-# Reads the company list and the screening rules from S3, syncs the list into the database,
-# then sends one message per enabled company to the ingest queue.
+# Reads the company list, the screening rules and the profile from S3, syncs the list into the
+# database, then sends one message per enabled company to the ingest queue.
 
 resource "aws_iam_role" "sync_watchlist" {
   name                 = local.function_name
@@ -39,6 +39,7 @@ data "aws_iam_policy_document" "sync_watchlist" {
     resources = [
       "${var.bucket.arn}/${var.companies_key}",
       "${var.bucket.arn}/${var.screening_key}",
+      "${var.bucket.arn}/${var.profile_key}",
     ]
   }
 
