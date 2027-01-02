@@ -6,13 +6,13 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
+from ingest.screening import screen, title_rule
 from shared.integrations.ats import ATS_CLIENTS
 from shared.integrations.ats.base import Posting
 from shared.integrations.ats.greenhouse import Greenhouse
 from shared.integrations.ats.http_client import FetchFailed, TemporaryFailure
 from shared.models import Company, Job
 from shared.schemas.screening import ScreeningRules
-from shared.screening import screen, title_rule
 from shared.utils.session import SessionLocal
 
 # Lambda formats log records as JSON (log_format = "JSON" in infra/<service>/lambda.tf)
