@@ -3,6 +3,7 @@
 import io
 import json
 import logging
+from datetime import UTC, datetime
 from typing import Any
 
 import pytest
@@ -248,3 +249,53 @@ def test_missing_queue_url_raises_before_any_work(
     [record] = caplog.records
     assert record.getMessage() == "Error dispatching companies"
     assert record.error == "RuntimeError"
+
+
+def test_sync_upserts_the_list_and_disables_the_rest(
+    session: Session, s3: FakeS3, sqs: FakeSqs
+) -> None:
+    fetched_at = datetime(2026, 1, 1, tzinfo=UTC)
+    add_companies(session, 6)  # company-0..5, on greenhouse, lever, ashby, greenhouse, ...
+    for company in session.query(Company):
+        company.last_fetch_at = fetched_at
+        company.enabled = company.slug != "company-0"
+    session.commit()
+    ids = {c.slug: c.id for c in session.query(Company)}
+    s3.put(
+        main.COMPANIES_KEY,
+        """
+companies:
+  - {name: COMPANY 0, ats: greenhouse, board: board-0}                 # renamed, re-enabled
+  - {name: Company 1, ats: lever, board: board-4}                      # swaps with company 4
+  - {name: Company 4, ats: lever, board: board-1}
+  - {name: Company 2, ats: ashby, board: board-2, enabled: false}      # paused
+  - {name: Newcomer, ats: greenhouse, board: board-3}                  # takes a removed one's board
+""",
+    )
+
+    for _ in range(2):  # Syncing the same list again changes nothing.
+        main.sync_companies()
+
+        session.expire_all()
+        companies = {c.slug: c for c in session.query(Company)}
+        assert {
+            slug: (c.name, c.board_token, c.enabled, c.last_fetch_at)
+            for slug, c in companies.items()
+        } == {
+            "company-0": ("COMPANY 0", "board-0", True, fetched_at),
+            "company-1": ("Company 1", "board-4", True, None),
+            "company-2": ("Company 2", "board-2", False, fetched_at),
+            "company-3": ("Company 3", f"board-3#moved-{ids['company-3']}", False, fetched_at),
+            "company-4": ("Company 4", "board-1", True, None),
+            "company-5": ("Company 5", "board-5", False, fetched_at),
+            "newcomer": ("Newcomer", "board-3", True, None),
+        }
+        assert {slug: companies[slug].id for slug in ids} == ids
+        session.rollback()
+
+
+def test_empty_list_disables_every_company(session: Session, s3: FakeS3, sqs: FakeSqs) -> None:
+    add_companies(session, 2)
+    s3.put(main.COMPANIES_KEY, "companies: []")
+
+    assert main.handler({}, None) == {"statusCode": 200, "message": "Dispatched 0 companies"}
