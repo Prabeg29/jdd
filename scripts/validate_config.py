@@ -3,6 +3,8 @@
 import sys
 from pathlib import Path
 
+from pydantic import BaseModel
+
 from shared.schemas.companies import CompanyList
 from shared.schemas.profile import Profile
 from shared.schemas.screening import ScreeningRules
@@ -10,7 +12,7 @@ from shared.settings.pipeline import PipelineConfig
 from shared.utils.yaml_input import InvalidInput, parse_yaml
 
 ROOT = Path(__file__).resolve().parent.parent
-FILES = {
+FILES: dict[str, type[BaseModel]] = {
     "config/pipeline.yaml": PipelineConfig,
     "examples/companies.example.yaml": CompanyList,
     "examples/screening.example.yml": ScreeningRules,

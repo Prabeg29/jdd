@@ -55,7 +55,7 @@ def to_job(posting: dict[str, Any]) -> Posting:
         "description_text": html_to_text(html.unescape(posting.get("content") or "")),
         "ats_updated_at": datetime.fromisoformat(updated_at) if updated_at else None,
     }
-    return Posting(**job, content_hash=content_hash(job))
+    return Posting(**job, content_hash=content_hash(job))  # type: ignore[typeddict-item]
 
 
 def parse_pay(ranges: list[dict[str, Any]]) -> Salary | None:

@@ -41,9 +41,18 @@ src = ["src", "tests", "scripts"]
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "SIM"]
 
+[tool.mypy]
+files = ["src", "scripts"]
+mypy_path = "src:scripts"
+plugins = ["pydantic.mypy"]
+explicit_package_bases = true
+
 [dependency-groups]
 dev = [
+    "boto3-stubs>=1.45.11",
+    "mypy>=2.5.0",
     "pytest>=9.2.0",
     "ruff>=0.17.6",
     "typer>=0.29.5",
+    "types-pyyaml>=6.0.12.20261230",
 ]

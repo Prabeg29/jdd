@@ -38,7 +38,8 @@ class TemporaryFailure(FetchFailed):
 @retry(
     retry=retry_if_exception_type(TemporaryFailure),
     stop=stop_after_attempt(MAX_ATTEMPTS),
-    wait=wait_exponential_jitter(multiplier=2, jitter=1) + wait_exception(lambda e: e.retry_after),
+    wait=wait_exponential_jitter(multiplier=2, jitter=1)
+    + wait_exception(lambda e: getattr(e, "retry_after", 0)),
     reraise=True,
 )
 def get_json(url: str, params: dict[str, str]) -> Any:

@@ -58,7 +58,7 @@ def to_job(posting: dict[str, Any]) -> Posting:
         "description_text": html_to_text(posting.get("descriptionHtml") or ""),
         "ats_updated_at": datetime.fromisoformat(published_at) if published_at else None,
     }
-    return Posting(**job, content_hash=content_hash(job))
+    return Posting(**job, content_hash=content_hash(job))  # type: ignore[typeddict-item]
 
 
 def to_locations(posting: dict[str, Any]) -> list[dict[str, Any]]:

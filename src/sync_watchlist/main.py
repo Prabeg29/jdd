@@ -46,10 +46,12 @@ def sync_companies() -> None:
         companies = {company.slug: company for company in session.scalars(select(Company))}
 
         # (ats, board_token) is unique, so first free each board that moves to another company.
-        owners = {(entry.ats, entry.board): entry.slug for entry in entries}
-        for company in companies.values():
-            if owners.get((company.ats, company.board_token), company.slug) != company.slug:
-                company.board_token = f"{company.board_token}#moved-{company.id}"
+        owners: dict[tuple[str, str], str] = {
+            (entry.ats, entry.board): entry.slug for entry in entries
+        }
+        for holder in companies.values():
+            if owners.get((holder.ats, holder.board_token), holder.slug) != holder.slug:
+                holder.board_token = f"{holder.board_token}#moved-{holder.id}"
         session.flush()
 
         for entry in entries:

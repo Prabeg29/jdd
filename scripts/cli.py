@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Literal
 
 import typer
+from pydantic import BaseModel
 
 from edit_s3_yaml import edit_s3_yaml
 from shared.schemas.companies import CompanyList
@@ -14,7 +15,7 @@ from shared.settings.pipeline import pipeline_config
 EXAMPLES = Path(__file__).resolve().parent.parent / "examples"
 
 # name -> (S3 key, model, example to start from)
-INPUTS = {
+INPUTS: dict[str, tuple[str, type[BaseModel], Path]] = {
     "companies": (
         pipeline_config().inputs.companies_key,
         CompanyList,

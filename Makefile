@@ -7,9 +7,10 @@ help: ## List targets
 sync: ## Install dependencies into .venv
 	uv sync
 
-lint: ## Ruff lint and format check
+lint: ## Ruff lint and format check, mypy type check
 	uv run ruff check .
 	uv run ruff format --check .
+	uv run mypy
 
 format: ## Apply ruff fixes and formatting
 	uv run ruff check --fix .

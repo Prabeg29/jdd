@@ -39,7 +39,7 @@ def to_job(posting: dict[str, Any]) -> Posting:
     categories = posting.get("categories") or {}
     department = categories.get("department")
     commitment = categories.get("commitment")
-    workplace_type = WORKPLACE_TYPES.get(posting.get("workplaceType"))
+    workplace_type = WORKPLACE_TYPES.get(posting.get("workplaceType") or "")
     attributes = JobAttributes(
         department=TextAttribute(value=department, source="ats") if department else None,
         employment_type=TextAttribute(value=commitment, source="ats") if commitment else None,
@@ -69,7 +69,7 @@ def to_job(posting: dict[str, Any]) -> Posting:
         # Milliseconds. Lever publishes no updated time.
         "ats_updated_at": datetime.fromtimestamp(created_at / 1000, UTC) if created_at else None,
     }
-    return Posting(**job, content_hash=content_hash(job))
+    return Posting(**job, content_hash=content_hash(job))  # type: ignore[typeddict-item]
 
 
 def to_locations(posting: dict[str, Any]) -> list[dict[str, Any]]:
