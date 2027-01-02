@@ -20,6 +20,7 @@ from pydantic_settings import (
     SettingsConfigDict,
 )
 
+from shared.settings.anthropic import AnthropicSettings
 from shared.settings.aws import AwsSettings
 from shared.settings.database import DatabaseSettings
 
@@ -36,6 +37,7 @@ class Settings(BaseSettings):
 
     aws: AwsSettings
     database: DatabaseSettings
+    anthropic: AnthropicSettings = AnthropicSettings()
 
     @classmethod
     def settings_customise_sources(

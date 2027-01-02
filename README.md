@@ -70,3 +70,35 @@ field with synthetic values. Unknown keys are rejected, and there are no fields 
 Each `experience` entry needs `company`, `title` and `start` (`2020-01`). Leave out `end` for the
 current job. Changing the content re-evaluates open jobs first seen in the last 7 days; changing
 only comments, key order or layout does not.
+
+## Evaluation
+
+`evaluate` first stores the results of finished batches, then sends new candidates to Claude as one
+batch at half price. Claude returns a verdict with quotes, and code turns it into a score from 0 to
+100. A job is a match when it breaks no hard constraint and reaches `scoring.threshold`.
+
+It needs a Claude API key in `ANTHROPIC__API_KEY`, or in the SSM parameter `/jdd/anthropic/api_key`
+in Lambda.
+
+The settings are in `config/pipeline.yaml`, so changing them needs a deploy:
+
+| Setting | Meaning |
+|---|---|
+| `llm.model`, `llm.effort`, `llm.max_tokens` | What judges the jobs. Changing one re-evaluates recent jobs |
+| `llm.monthly_budget_usd` | Nothing is sent that could take the calendar month past this |
+| `llm.daily_cap`, `llm.backlog_cap` | Most evaluations per day, for normal jobs and for jobs from a company's first fetch |
+| `llm.backlog_window_days` | Older backlog jobs are never evaluated |
+| `llm.reevaluation_window_days` | How far back a new profile, prompt or model re-evaluates |
+| `llm.max_attempts` | Tries for a request that expired or hit an API error |
+| `llm.prices` | USD per million tokens at batch rates. Update them with the model |
+| `scoring` | Weights, levels, penalties and threshold. Changing it re-scores stored verdicts for free |
+
+Days and months follow `timezone`.
+
+### Expected cost
+
+Each evaluation is estimated at about $0.05 before it is sent, most of it a deliberately high
+allowance of 3,000 output tokens. The default $12 budget therefore covers about 240 evaluations a
+month, or 8 a day. The budget, not `daily_cap`, is the usual limit, and a full first-run backlog
+of 150 jobs reserves more than half of it. The actual cost replaces the estimate once a result is
+collected.
