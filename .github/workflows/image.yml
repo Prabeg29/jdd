@@ -34,6 +34,15 @@ jobs:
       - run: make lint
       - run: make validate-config
 
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: make test # starts Postgres from docker-compose.yml
+
   build:
     runs-on: ubuntu-latest
     steps:
@@ -63,7 +72,7 @@ jobs:
           done
 
   push:
-    needs: [lint, build]
+    needs: [lint, test, build]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     environment: prod # must match the deploy role's trust policy (environment:prod)
