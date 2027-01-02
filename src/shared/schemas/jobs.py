@@ -26,6 +26,16 @@ class WorkplaceType(StrictModel):
     source: Literal["ats", "llm"]
 
 
+class NumberAttribute(StrictModel):
+    value: float
+    source: Literal["ats", "llm"]
+
+
+class TermsAttribute(StrictModel):
+    value: list[str]
+    source: Literal["ats", "llm"]
+
+
 class Salary(StrictModel):
     min: float | None = None
     max: float | None = None
@@ -35,11 +45,13 @@ class Salary(StrictModel):
 
 
 class JobAttributes(StrictModel):
-    # shortcut: only what the ATS clients supply, add yoe_min and work_rights with the evaluation
     department: TextAttribute | None = None
     employment_type: TextAttribute | None = None
     workplace_type: WorkplaceType | None = None
     salary: Salary | None = None
+    # No ATS supplies these two; the evaluation does.
+    yoe_min: NumberAttribute | None = None
+    work_rights: TermsAttribute | None = None
 
 
 class RuleResult(StrictModel):
