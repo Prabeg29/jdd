@@ -5,6 +5,7 @@ Importing this package registers every table on ``Base.metadata``, which Alembic
 
 from shared.models.base import Base
 from shared.models.company import Company
+from shared.models.evaluation import Evaluation
 from shared.models.job import Job
 
-__all__ = ["Base", "Company", "Job"]
+__all__ = ["Base", "Company", "Evaluation", "Job"]
